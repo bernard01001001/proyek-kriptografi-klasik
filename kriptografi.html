@@ -39,7 +39,7 @@
                                 <option value="affine">Affine Cipher</option>
                                 <option value="playfair text">Playfair Cipher</option>
                                 <option value="hill matrix">Hill Cipher (3x3)</option>
-                                <option value="enigma machine">Enigma Machine (M3)</option>
+                                <option value="enigma machine">Enigma Machine</option>
                             </select>
                         </div>
 
@@ -236,9 +236,10 @@
                 area.innerHTML = `
                     <div class="space-y-3">
                         <label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Kunci Substitusi (Satu baris per K0, K1, K2...)</label>
-                        <textarea id="enigmaKeys" class="w-full text-xs font-mono p-2 border rounded h-20 uppercase" placeholder="K0: BCDE...&#10;K1: EAXB...">CDEABFGHIJKLMNOPQRSTUVWXYZ
-            BEACDFGHIJKLMNOPQRSTUVWXYZ
-            EADBCFGHIJKLMNOPQRSTUVWXYZ</textarea>
+                        <textarea id="enigmaKeys" class="w-full text-xs font-mono p-2 border rounded h-20 uppercase" placeholder="K0: BCDE...&#10;K1: EAXB...">
+CDEABFGHIJKLMNOPQRSTUVWXYZ
+BEACDFGHIJKLMNOPQRSTUVWXYZ
+EADBCFGHIJKLMNOPQRSTUVWXYZ</textarea>
                         <div>
                             <label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Posisi Awal (0, 1, 2...)</label>
                             <input id="enigmaStart" type="number" value="0" min="0" class="w-full bg-white border border-gray-300 rounded-lg p-2">
