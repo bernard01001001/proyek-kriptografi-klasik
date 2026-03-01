@@ -17,9 +17,6 @@
     <div class="max-w-5xl mx-auto px-4 py-12">
         <!-- Header -->
         <div class="text-center mb-12">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 text-white rounded-2xl shadow-lg mb-4">
-                <i class="fas fa-shield-halved text-2xl"></i>
-            </div>
             <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Kalkulator <span class="text-indigo-600">Kriptografi</span></h1>
             <p class="text-gray-500 max-w-md mx-auto">Alat enkripsi dan dekripsi untuk algoritma klasik: Vigenere, Affine, Playfair, Hill, dan Enigma.</p>
         </div>
@@ -48,7 +45,6 @@
 
                         <!-- Area Input Kunci Dinamis -->
                         <div id="keyInputsArea" class="p-4 bg-gray-50 rounded-xl border border-gray-100 min-h-[80px]">
-                            <!-- Konten diisi oleh JavaScript -->
                         </div>
                     </div>
                 </div>
@@ -88,7 +84,7 @@
                             <p>Hasil enkripsi atau dekripsi akan muncul di sini</p>
                         </div>
                         <div id="resultDisplay" class="hidden flex-1 bg-white/10 p-5 rounded-2xl border border-white/10 break-all font-mono text-lg text-indigo-50 overflow-y-auto">
-                            <!-- Hasil muncul di sini -->
+                            <!-- Hasil -->
                         </div>
                         <button id="copyBtn" onclick="copyResult()" class="hidden mt-4 w-full py-2 bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 rounded-lg text-sm transition-all">
                             Salin Hasil
@@ -189,26 +185,28 @@
         }
 
         // 5. Enigma
-        function enigma(t, rotors, posArr) {
-            const R_DATA = { 'I': 'EKMFLGDQVZNTOWYHXUSPAIBRCJ', 'II': 'AJDKSIRUXBLHWTMCQGZNPYFVOE', 'III': 'BDFHJLCPRTXVZNYEIWGAKMUSQO' };
-            const NOTCH = { 'I': 16, 'II': 4, 'III': 21 }; // Q, E, V
-            const REFL = 'YRUHQSLDPXNGOKMIEBFZCWVJAT';
-            let pos = posArr.map(p => p.charCodeAt(0) - 65);
+        // 5. Modified Enigma (Rotary Substitution)
+        function enigma(t, substitutionKeys, startPos) {
+            if (substitutionKeys.some(k => k.length < 26)) {
+                throw "Setiap kunci substitusi harus memiliki 26 karakter (A-Z)";
+            }
+            
             let out = "";
+            let currentPos = parseInt(startPos) || 0;
+            let numRotors = substitutionKeys.length;
+
             for (let i = 0; i < t.length; i++) {
-                if (pos[2] === NOTCH[rotors[2]] || pos[1] === NOTCH[rotors[1]]) {
-                    if (pos[1] === NOTCH[rotors[1]]) pos[0] = mod(pos[0]+1, 26);
-                    pos[1] = mod(pos[1]+1, 26);
-                }
-                pos[2] = mod(pos[2]+1, 26);
-                let c = t.charCodeAt(i) - 65;
-                // Forward
-                for(let r=2; r>=0; r--) c = mod(R_DATA[rotors[r]].charCodeAt(mod(c + pos[r], 26)) - 65 - pos[r], 26);
-                // Reflector
-                c = REFL.charCodeAt(c) - 65;
-                // Backward
-                for(let r=0; r<=2; r++) c = mod(R_DATA[rotors[r]].indexOf(String.fromCharCode(mod(c + pos[r], 26) + 65)) - pos[r], 26);
-                out += String.fromCharCode(c + 65);
+                // Ambil alfabet substitusi berdasarkan posisi rotor saat ini
+                let currentAlphabet = substitutionKeys[currentPos % numRotors];
+                
+                // Ambil karakter plaintext (A=0, B=1, dst)
+                let pIndex = t.charCodeAt(i) - 65;
+                
+                // Lakukan substitusi
+                out += currentAlphabet[pIndex];
+
+                // Rotor berputar ke posisi berikutnya
+                currentPos++;
             }
             return out;
         }
@@ -235,18 +233,17 @@
                         ${[6,24,1,13,16,10,20,17,15].map(v => `<input type="number" value="${v}" class="hill-val w-full p-1 text-center border border-gray-300 rounded">`).join('')}
                     </div>`;
             } else if (cipher.includes('enigma')) {
-                area.innerHTML = `<div class="space-y-3">
-                    <div class="grid grid-cols-3 gap-2">
-                        <select class="enigma-rotor w-full p-2 border rounded text-xs"><option value="I">I</option><option value="II">II</option><option value="III">III</option></select>
-                        <select class="enigma-rotor w-full p-2 border rounded text-xs" selected="II"><option value="I">I</option><option value="II" selected>II</option><option value="III">III</option></select>
-                        <select class="enigma-rotor w-full p-2 border rounded text-xs"><option value="I">I</option><option value="II">II</option><option value="III" selected>III</option></select>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
-                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
-                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
-                    </div>
-                </div>`;
+                area.innerHTML = `
+                    <div class="space-y-3">
+                        <label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Kunci Substitusi (Satu baris per K0, K1, K2...)</label>
+                        <textarea id="enigmaKeys" class="w-full text-xs font-mono p-2 border rounded h-20 uppercase" placeholder="K0: BCDE...&#10;K1: EAXB...">CDEABFGHIJKLMNOPQRSTUVWXYZ
+            BEACDFGHIJKLMNOPQRSTUVWXYZ
+            EADBCFGHIJKLMNOPQRSTUVWXYZ</textarea>
+                        <div>
+                            <label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Posisi Awal (0, 1, 2...)</label>
+                            <input id="enigmaStart" type="number" value="0" min="0" class="w-full bg-white border border-gray-300 rounded-lg p-2">
+                        </div>
+                    </div>`;
             }
         }
 
