@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Kriptografi Klasik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-900">
+
+    <div class="max-w-5xl mx-auto px-4 py-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 text-white rounded-2xl shadow-lg mb-4">
+                <i class="fas fa-shield-halved text-2xl"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Kalkulator <span class="text-indigo-600">Kriptografi</span></h1>
+            <p class="text-gray-500 max-w-md mx-auto">Alat enkripsi dan dekripsi untuk algoritma klasik: Vigenere, Affine, Playfair, Hill, dan Enigma.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Sisi Kiri: Input & Konfigurasi -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Pilihan Algoritma -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                        <i class="fas fa-cog text-indigo-500"></i> Pengaturan Algoritma
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Pilih Cipher</label>
+                            <select id="cipherSelect" onchange="toggleKeyInputs()" class="w-full h-11 rounded-lg border border-gray-300 px-4 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                <option value="vigenere text">Vigenere Cipher</option>
+                                <option value="affine">Affine Cipher</option>
+                                <option value="playfair text">Playfair Cipher</option>
+                                <option value="hill matrix">Hill Cipher (3x3)</option>
+                                <option value="enigma machine">Enigma Machine (M3)</option>
+                            </select>
+                        </div>
+
+                        <!-- Area Input Kunci Dinamis -->
+                        <div id="keyInputsArea" class="p-4 bg-gray-50 rounded-xl border border-gray-100 min-h-[80px]">
+                            <!-- Konten diisi oleh JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Teks -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                        <i class="fas fa-pen-nib text-indigo-500"></i> Input Pesan
+                    </h2>
+                    <textarea id="inputText" class="w-full h-32 p-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-indigo-500 outline-none resize-none mb-4" placeholder="Ketik pesan Anda di sini..."></textarea>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="process('encrypt')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-md active:scale-95">
+                            <i class="fas fa-lock"></i> Enkripsi
+                        </button>
+                        <button id="decryptBtn" onclick="process('decrypt')" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 active:scale-95">
+                            <i class="fas fa-unlock"></i> Dekripsi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sisi Kanan: Hasil -->
+            <div class="lg:col-span-5">
+                <div class="bg-indigo-900 text-white p-6 rounded-3xl shadow-xl h-full flex flex-col min-h-[400px]">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                        <i class="fas fa-key text-indigo-300"></i> Hasil Proses
+                    </h2>
+
+                    <div id="errorMessage" class="hidden mb-4 p-4 bg-red-500/20 border border-red-500/50 rounded-xl text-red-100 text-sm flex gap-3">
+                        <i class="fas fa-exclamation-circle mt-1"></i>
+                        <span id="errorText"></span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col">
+                        <div id="resultPlaceholder" class="flex-1 border-2 border-dashed border-indigo-700 rounded-2xl flex items-center justify-center text-indigo-400 p-4 text-center">
+                            <p>Hasil enkripsi atau dekripsi akan muncul di sini</p>
+                        </div>
+                        <div id="resultDisplay" class="hidden flex-1 bg-white/10 p-5 rounded-2xl border border-white/10 break-all font-mono text-lg text-indigo-50 overflow-y-auto">
+                            <!-- Hasil muncul di sini -->
+                        </div>
+                        <button id="copyBtn" onclick="copyResult()" class="hidden mt-4 w-full py-2 bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 rounded-lg text-sm transition-all">
+                            Salin Hasil
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- UTILS ---
+        const mod = (n, m) => ((n % m) + m) % m;
+        const modInverse = (a, m) => {
+            a = mod(a, m);
+            for (let x = 1; x < m; x++) if (mod(a * x, m) === 1) return x;
+            return -1;
+        };
+        const cleanText = (t) => t.toUpperCase().replace(/[^A-Z]/g, '');
+
+        // --- ALGORITMA ---
+        
+        // 1. Vigenere
+        function vigenere(t, k, mode) {
+            if (!k) throw "Kunci tidak boleh kosong";
+            let out = "";
+            for (let i = 0, j = 0; i < t.length; i++) {
+                let p = t.charCodeAt(i) - 65;
+                let keyChar = k.charCodeAt(j % k.length) - 65;
+                let c = mode === 'encrypt' ? mod(p + keyChar, 26) : mod(p - keyChar, 26);
+                out += String.fromCharCode(c + 65);
+                j++;
+            }
+            return out;
+        }
+
+        // 2. Affine
+        function affine(t, a, b, mode) {
+            let a_inv = modInverse(a, 26);
+            if (a_inv === -1) throw "Nilai 'A' harus koprima dengan 26";
+            let out = "";
+            for (let i = 0; i < t.length; i++) {
+                let c = t.charCodeAt(i) - 65;
+                out += String.fromCharCode((mode === 'encrypt' ? mod(a * c + b, 26) : mod(a_inv * (c - b), 26)) + 65);
+            }
+            return out;
+        }
+
+        // 3. Playfair
+        function playfair(t, k, mode) {
+            t = t.replace(/J/g, 'I');
+            k = k.replace(/J/g, 'I');
+            let matrix = [], used = new Set();
+            for (let c of k + "ABCDEFGHIKLMNOPQRSTUVWXYZ") if (!used.has(c)) { matrix.push(c); used.add(c); }
+            
+            let pairs = [];
+            for (let i = 0; i < t.length; i++) {
+                let c1 = t[i], c2 = t[i+1];
+                if (c1 === c2 && mode === 'encrypt') { pairs.push([c1, 'X']); }
+                else if (c2) { pairs.push([c1, c2]); i++; }
+                else { pairs.push([c1, 'X']); }
+            }
+
+            const getPos = (c) => [Math.floor(matrix.indexOf(c) / 5), matrix.indexOf(c) % 5];
+            let out = "";
+            for (let [c1, c2] of pairs) {
+                let [r1, col1] = getPos(c1), [r2, col2] = getPos(c2);
+                let shift = mode === 'encrypt' ? 1 : -1;
+                if (r1 === r2) out += matrix[r1 * 5 + mod(col1 + shift, 5)] + matrix[r2 * 5 + mod(col2 + shift, 5)];
+                else if (col1 === col2) out += matrix[mod(r1 + shift, 5) * 5 + col1] + matrix[mod(r2 + shift, 5) * 5 + col2];
+                else out += matrix[r1 * 5 + col2] + matrix[r2 * 5 + col1];
+            }
+            return out;
+        }
+
+        // 4. Hill 3x3
+        function hill(t, m, mode) {
+            while (t.length % 3 !== 0) t += 'X';
+            let M = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]];
+            let det = mod(M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1]) - M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0]) + M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]), 26);
+            let detInv = modInverse(det, 26);
+            if (detInv === -1) throw "Matriks tidak memiliki invers modulo 26";
+
+            if (mode === 'decrypt') {
+                let adj = [
+                    [mod((M[1][1]*M[2][2]-M[1][2]*M[2][1])*detInv,26), mod(-(M[0][1]*M[2][2]-M[0][2]*M[2][1])*detInv,26), mod((M[0][1]*M[1][2]-M[0][2]*M[1][1])*detInv,26)],
+                    [mod(-(M[1][0]*M[2][2]-M[1][2]*M[2][0])*detInv,26), mod((M[0][0]*M[2][2]-M[0][2]*M[2][0])*detInv,26), mod(-(M[0][0]*M[1][2]-M[0][2]*M[1][0])*detInv,26)],
+                    [mod((M[1][0]*M[2][1]-M[1][1]*M[2][0])*detInv,26), mod(-(M[0][0]*M[2][1]-M[0][1]*M[2][0])*detInv,26), mod((M[0][0]*M[1][1]-M[0][1]*M[1][0])*detInv,26)]
+                ];
+                M = [[adj[0][0], adj[1][0], adj[2][0]], [adj[0][1], adj[1][1], adj[2][1]], [adj[0][2], adj[1][2], adj[2][2]]];
+            }
+            let out = "";
+            for (let i = 0; i < t.length; i += 3) {
+                let p = [t.charCodeAt(i)-65, t.charCodeAt(i+1)-65, t.charCodeAt(i+2)-65];
+                for(let r=0; r<3; r++) out += String.fromCharCode(mod(M[r][0]*p[0] + M[r][1]*p[1] + M[r][2]*p[2], 26) + 65);
+            }
+            return out;
+        }
+
+        // 5. Enigma
+        function enigma(t, rotors, posArr) {
+            const R_DATA = { 'I': 'EKMFLGDQVZNTOWYHXUSPAIBRCJ', 'II': 'AJDKSIRUXBLHWTMCQGZNPYFVOE', 'III': 'BDFHJLCPRTXVZNYEIWGAKMUSQO' };
+            const NOTCH = { 'I': 16, 'II': 4, 'III': 21 }; // Q, E, V
+            const REFL = 'YRUHQSLDPXNGOKMIEBFZCWVJAT';
+            let pos = posArr.map(p => p.charCodeAt(0) - 65);
+            let out = "";
+            for (let i = 0; i < t.length; i++) {
+                if (pos[2] === NOTCH[rotors[2]] || pos[1] === NOTCH[rotors[1]]) {
+                    if (pos[1] === NOTCH[rotors[1]]) pos[0] = mod(pos[0]+1, 26);
+                    pos[1] = mod(pos[1]+1, 26);
+                }
+                pos[2] = mod(pos[2]+1, 26);
+                let c = t.charCodeAt(i) - 65;
+                // Forward
+                for(let r=2; r>=0; r--) c = mod(R_DATA[rotors[r]].charCodeAt(mod(c + pos[r], 26)) - 65 - pos[r], 26);
+                // Reflector
+                c = REFL.charCodeAt(c) - 65;
+                // Backward
+                for(let r=0; r<=2; r++) c = mod(R_DATA[rotors[r]].indexOf(String.fromCharCode(mod(c + pos[r], 26) + 65)) - pos[r], 26);
+                out += String.fromCharCode(c + 65);
+            }
+            return out;
+        }
+
+        // --- UI LOGIC ---
+        function toggleKeyInputs() {
+            const cipher = document.getElementById('cipherSelect').value;
+            const area = document.getElementById('keyInputsArea');
+            const decryptBtn = document.getElementById('decryptBtn');
+            area.innerHTML = "";
+            decryptBtn.style.display = cipher === 'enigma machine' ? 'none' : 'flex';
+
+            if (cipher.includes('text')) {
+                area.innerHTML = `<label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Kunci Teks</label>
+                                  <input id="keyText" type="text" value="KUNCI" class="w-full bg-white border border-gray-300 rounded-lg p-2 uppercase">`;
+            } else if (cipher === 'affine') {
+                area.innerHTML = `<div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs font-bold uppercase text-gray-400 mb-1 block">A (Multiplier)</label><input id="affineA" type="number" value="5" class="w-full bg-white border border-gray-300 rounded-lg p-2"></div>
+                    <div><label class="text-xs font-bold uppercase text-gray-400 mb-1 block">B (Shift)</label><input id="affineB" type="number" value="8" class="w-full bg-white border border-gray-300 rounded-lg p-2"></div>
+                </div>`;
+            } else if (cipher.includes('matrix')) {
+                area.innerHTML = `<label class="text-xs font-bold uppercase text-gray-400 mb-2 block">Matriks 3x3</label>
+                    <div class="grid grid-cols-3 gap-2 w-48 mx-auto">
+                        ${[6,24,1,13,16,10,20,17,15].map(v => `<input type="number" value="${v}" class="hill-val w-full p-1 text-center border border-gray-300 rounded">`).join('')}
+                    </div>`;
+            } else if (cipher.includes('enigma')) {
+                area.innerHTML = `<div class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <select class="enigma-rotor w-full p-2 border rounded text-xs"><option value="I">I</option><option value="II">II</option><option value="III">III</option></select>
+                        <select class="enigma-rotor w-full p-2 border rounded text-xs" selected="II"><option value="I">I</option><option value="II" selected>II</option><option value="III">III</option></select>
+                        <select class="enigma-rotor w-full p-2 border rounded text-xs"><option value="I">I</option><option value="II">II</option><option value="III" selected>III</option></select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
+                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
+                        <input type="text" maxlength="1" value="A" class="enigma-pos w-full p-2 text-center border rounded uppercase">
+                    </div>
+                </div>`;
+            }
+        }
+
+        function process(mode) {
+            const type = document.getElementById('cipherSelect').value;
+            const text = cleanText(document.getElementById('inputText').value);
+            const errBox = document.getElementById('errorMessage');
+            const display = document.getElementById('resultDisplay');
+            const placeholder = document.getElementById('resultPlaceholder');
+            const copyBtn = document.getElementById('copyBtn');
+
+            errBox.classList.add('hidden');
+            if (!text) return;
+
+            try {
+                let res = "";
+                if (type.includes('vigenere')) res = vigenere(text, cleanText(document.getElementById('keyText').value), mode);
+                else if (type === 'affine') res = affine(text, parseInt(document.getElementById('affineA').value), parseInt(document.getElementById('affineB').value), mode);
+                else if (type.includes('playfair')) res = playfair(text, cleanText(document.getElementById('keyText').value), mode);
+                else if (type.includes('hill')) res = hill(text, Array.from(document.querySelectorAll('.hill-val')).map(i => parseInt(i.value)), mode);
+                else if (type.includes('enigma')) res = enigma(text, Array.from(document.querySelectorAll('.enigma-rotor')).map(s => s.value), Array.from(document.querySelectorAll('.enigma-pos')).map(i => i.value));
+
+                placeholder.classList.add('hidden');
+                display.classList.remove('hidden');
+                copyBtn.classList.remove('hidden');
+                display.innerText = res;
+            } catch (e) {
+                document.getElementById('errorText').innerText = e;
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function copyResult() {
+            const text = document.getElementById('resultDisplay').innerText;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            alert("Hasil disalin ke papan klip!");
+        }
+
+        // Init
+        toggleKeyInputs();
+    </script>
+</body>
+</html>
