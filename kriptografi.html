@@ -185,27 +185,32 @@
         }
 
         // 5. Enigma
-        // 5. Modified Enigma (Rotary Substitution)
-        function enigma(t, substitutionKeys, startPos) {
-            if (substitutionKeys.some(k => k.length < 26)) {
-                throw "Setiap kunci substitusi harus memiliki 26 karakter (A-Z)";
-            }
-            
+        function enigma(t, substitutionKeys, startPos, mode) {
+            if (substitutionKeys.length === 0) throw "Masukkan setidaknya satu baris kunci!";
+            substitutionKeys.forEach((key, i) => {
+                if (key.length !== 26) throw `Baris kunci ke-${i+1} harus memiliki 26 karakter!`;
+            });
+
             let out = "";
             let currentPos = parseInt(startPos) || 0;
             let numRotors = substitutionKeys.length;
+            const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
             for (let i = 0; i < t.length; i++) {
-                // Ambil alfabet substitusi berdasarkan posisi rotor saat ini
-                let currentAlphabet = substitutionKeys[currentPos % numRotors];
-                
-                // Ambil karakter plaintext (A=0, B=1, dst)
-                let pIndex = t.charCodeAt(i) - 65;
-                
-                // Lakukan substitusi
-                out += currentAlphabet[pIndex];
+                let currentKey = substitutionKeys[currentPos % numRotors];
+                let char = t[i];
 
-                // Rotor berputar ke posisi berikutnya
+                if (mode === 'encrypt') {
+                    // ENKRIPSI: Ambil karakter dari Kunci berdasarkan posisi Alfabet
+                    let pIndex = char.charCodeAt(0) - 65;
+                    out += currentKey[pIndex];
+                } else {
+                    // DEKRIPSI: Cari posisi karakter di dalam Kunci, lalu kembalikan ke Alfabet
+                    let cIndex = currentKey.indexOf(char);
+                    if (cIndex === -1) throw `Karakter '${char}' tidak ditemukan pada kunci!`;
+                    out += alphabet[cIndex];
+                }
+                
                 currentPos++;
             }
             return out;
@@ -217,7 +222,6 @@
             const area = document.getElementById('keyInputsArea');
             const decryptBtn = document.getElementById('decryptBtn');
             area.innerHTML = "";
-            decryptBtn.style.display = cipher === 'enigma machine' ? 'none' : 'flex';
 
             if (cipher.includes('text')) {
                 area.innerHTML = `<label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Kunci Teks</label>
@@ -236,8 +240,7 @@
                 area.innerHTML = `
                     <div class="space-y-3">
                         <label class="text-xs font-bold uppercase text-gray-400 mb-1 block">Kunci Substitusi (Satu baris per K0, K1, K2...)</label>
-                        <textarea id="enigmaKeys" class="w-full text-xs font-mono p-2 border rounded h-20 uppercase" placeholder="K0: BCDE...&#10;K1: EAXB...">
-CDEABFGHIJKLMNOPQRSTUVWXYZ
+                        <textarea id="enigmaKeys" class="w-full text-xs font-mono p-2 border rounded h-24 uppercase" placeholder="Masukkan satu baris alfabet per kunci...">CDEABFGHIJKLMNOPQRSTUVWXYZ
 BEACDFGHIJKLMNOPQRSTUVWXYZ
 EADBCFGHIJKLMNOPQRSTUVWXYZ</textarea>
                         <div>
@@ -265,7 +268,12 @@ EADBCFGHIJKLMNOPQRSTUVWXYZ</textarea>
                 else if (type === 'affine') res = affine(text, parseInt(document.getElementById('affineA').value), parseInt(document.getElementById('affineB').value), mode);
                 else if (type.includes('playfair')) res = playfair(text, cleanText(document.getElementById('keyText').value), mode);
                 else if (type.includes('hill')) res = hill(text, Array.from(document.querySelectorAll('.hill-val')).map(i => parseInt(i.value)), mode);
-                else if (type.includes('enigma')) res = enigma(text, Array.from(document.querySelectorAll('.enigma-rotor')).map(s => s.value), Array.from(document.querySelectorAll('.enigma-pos')).map(i => i.value));
+                else if (type.includes('enigma')) {
+                    const rawKeys = document.getElementById('enigmaKeys').value.split('\n');
+                    const filteredKeys = rawKeys.map(k => cleanText(k)).filter(k => k.length > 0);
+                    const startPos = document.getElementById('enigmaStart').value;
+                    res = enigma(text, filteredKeys, startPos, mode);
+                }
 
                 placeholder.classList.add('hidden');
                 display.classList.remove('hidden');
